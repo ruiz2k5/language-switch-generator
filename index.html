@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Language Switch Generator</title>
+<style>
+:root{--bg-page:#f5f7fb;--bg-card:#fff;--fg:#171717;--fg-muted:#5b6573;--navy:#0a599b;--teal:#49b4de;--teal-strong:#3492b9;--teal-accent:#4ab5df;--border:#d7dbe0;--border-soft:#e5e7eb;--warn-bg:#fef3c7;--warn-border:#f59e0b;--warn-fg:#78350f;--err-bg:#fee2e2;--err-fg:#7f1d1d;--ok-bg:#d1fae5;--ok-fg:#065f46}
+*,*:before,*:after{box-sizing:border-box}
+html,body,#root{height:100%}
+body{margin:0;background:var(--bg-page);color:var(--fg);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
+button,input,select,textarea{font-family:inherit;color-scheme:light}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<style>
+.ls-app{display:flex;height:100%;background:var(--bg-page);color:var(--fg)}
+.ls-sidebar{width:240px;background:var(--navy);color:#fff;display:flex;flex-direction:column;padding:28px 22px;position:relative;height:100%;flex-shrink:0}
+.ls-sidebar:after{content:"";position:absolute;right:0;top:0;width:6px;height:100%;background:var(--teal-accent)}
+.ls-sidebar-newrun{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 22px;border-radius:16px;border:1px solid var(--border);background:#fff;color:var(--navy);font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 4px 18px #0000001f;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease}
+.ls-sidebar-newrun:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 24px #0000002e;background-color:#f5f9ff}
+.ls-sidebar-newrun:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.ls-steps{list-style:none;margin:32px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ls-step{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;font-size:14px;color:#ffffffb3;transition:background-color .15s ease,color .15s ease}
+.ls-step-marker{flex:0 0 24px;height:24px;width:24px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:transparent}
+.ls-step-label{font-weight:500}
+.ls-step.is-current{background:#4ab5df2e;color:#fff}
+.ls-step.is-current .ls-step-marker{background:var(--teal-accent);border-color:var(--teal-accent);color:#fff}
+.ls-step.is-done{color:#ffffffd9}
+.ls-step.is-done .ls-step-marker{background:#fff;border-color:#fff;color:var(--navy)}
+.ls-sidebar-footer{margin-top:auto;font-size:12px;color:#ffffff8c;line-height:1.5}
+.ls-main{flex:1;height:100%;padding:24px 48px;display:flex;flex-direction:column;align-items:center;background:var(--bg-page);overflow:hidden;min-width:0}
+.ls-hero{width:100%;max-width:1100px;height:100%;margin:0 auto;background:var(--bg-card);color:var(--fg);border-radius:20px;padding:32px 48px;box-shadow:0 24px 60px #0f233414;display:flex;flex-direction:column;overflow:hidden}
+.ls-hero-header{text-align:left;flex-shrink:0;padding-bottom:16px;border-bottom:1px solid var(--border-soft);margin-bottom:20px}
+.ls-wordmark{font-size:26px;font-weight:700;color:var(--navy);margin:0;letter-spacing:-.01em}
+.ls-tagline{margin:6px 0 0;font-size:14px;color:var(--fg-muted)}
+.ls-screen{flex:1;overflow-y:auto;padding-right:4px}
+.ls-screen::-webkit-scrollbar{width:8px}
+.ls-screen::-webkit-scrollbar-thumb{background:#c5c5c5;border-radius:10px}
+.ls-screen-title{font-size:20px;font-weight:600;margin:0 0 6px;color:var(--fg)}
+.ls-screen-lede{margin:0 0 20px;color:var(--fg-muted);font-size:14px;line-height:1.5}
+.ls-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:999px;padding:10px 22px;font-size:15px;font-weight:600;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease}
+.ls-btn-primary{background:var(--teal);color:#fff;box-shadow:0 10px 24px #49b4de66}
+.ls-btn-primary:hover:not(:disabled){background:var(--teal-strong);transform:translateY(-1px)}
+.ls-btn-primary:disabled{background:#cfd6df;color:#fff;box-shadow:none;cursor:not-allowed}
+.ls-btn-ghost{background:#fff;color:var(--navy);border:1px solid var(--border);box-shadow:0 4px 14px #0f23340f}
+.ls-btn-ghost:hover:not(:disabled){background:#f5f9ff;transform:translateY(-1px)}
+.ls-btn-sm{padding:6px 14px;font-size:13px}
+.ls-actions{margin-top:24px;display:flex;gap:12px;flex-wrap:wrap}
+.ls-select,.ls-input{font-size:14px;padding:10px 14px;border-radius:12px;border:1px solid var(--border-soft);background:#fff;color:var(--fg);outline:none;transition:border-color .12s ease,box-shadow .12s ease}
+.ls-select:focus,.ls-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px #49b4de2e}
+.ls-field{display:flex;flex-direction:column;gap:6px}
+.ls-field-label{font-size:13px;font-weight:600;color:var(--fg)}
+.ls-field-hint{font-size:12px;color:var(--fg-muted)}
+.ls-card{background:#fff;border-radius:16px;border:1px solid var(--border-soft);box-shadow:0 8px 20px #0f23340a;padding:18px 20px}
+.ls-card+.ls-card{margin-top:16px}
+.ls-dropzone{border:2px dashed var(--border);border-radius:20px;padding:48px 32px;text-align:center;cursor:pointer;background:#fafbfd;transition:border-color .15s ease,background-color .15s ease}
+.ls-dropzone:hover,.ls-dropzone.is-dragging{border-color:var(--teal);background:#eef8fd}
+.ls-dropzone-title{font-size:16px;font-weight:600;margin:0 0 6px;color:var(--fg)}
+.ls-dropzone-hint{margin:0;font-size:13px;color:var(--fg-muted)}
+.ls-filelist{margin-top:20px;display:flex;flex-direction:column;gap:8px}
+.ls-filerow{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:#f7f9fc;border:1px solid var(--border-soft);font-size:13px}
+.ls-filerow-name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.ls-filerow-size{color:var(--fg-muted);flex-shrink:0;margin-left:12px}
+.ls-filelist-header{margin:16px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ls-filecount{margin:0;font-size:13px;color:var(--fg-muted)}
+.ls-filelist-clear{background:transparent;border:1px solid var(--border-soft);color:var(--fg-muted);font-size:12px;font-weight:500;padding:4px 12px;border-radius:999px;cursor:pointer}
+.ls-filelist-clear:hover{background:#fff7f7;border-color:#fca5a5;color:var(--err-fg)}
+.ls-filerow-remove{background:transparent;border:none;color:var(--fg-muted);font-size:18px;line-height:1;width:26px;height:26px;border-radius:999px;cursor:pointer;flex-shrink:0;margin-left:12px}
+.ls-filerow-remove:hover{background:#fee2e2;color:var(--err-fg)}
+.ls-logo-uploader{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px 20px;border:1px dashed var(--border);border-radius:12px;background:#fafbfd;cursor:pointer}
+.ls-logo-uploader:hover,.ls-logo-uploader.is-dragging{border-color:var(--teal);background:#eef8fd}
+.ls-logo-uploader-cta{font-size:14px;font-weight:600;color:var(--navy)}
+.ls-logo-uploader-hint{font-size:12px;color:var(--fg-muted)}
+.ls-logo-preview{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--border-soft);border-radius:12px;background:#f7f9fc}
+.ls-logo-preview-img{width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid var(--border-soft);border-radius:8px;flex-shrink:0}
+.ls-logo-preview-meta{display:flex;flex-direction:column;flex:1;min-width:0}
+.ls-logo-preview-name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-logo-preview-size{font-size:12px;color:var(--fg-muted);margin-top:2px}
+.ls-field-error{font-size:12px;color:var(--err-fg);background:var(--err-bg);border-radius:8px;padding:6px 10px}
+.ls-table-wrap{margin-top:20px;background:#fff;border-radius:16px;border:1px solid var(--border-soft);overflow:hidden}
+.ls-table{width:100%;border-collapse:collapse;font-size:14px}
+.ls-table thead th{text-align:left;padding:12px 16px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--fg-muted);background:#f7f9fc;border-bottom:1px solid var(--border-soft)}
+.ls-table tbody td{padding:12px 16px;border-bottom:1px solid var(--border-soft);vertical-align:middle}
+.ls-table tbody tr:last-child td{border-bottom:none}
+.ls-cell-filename{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all}
+.ls-cell-primary{text-align:center}
+.ls-table input[type=radio]{accent-color:var(--teal);width:16px;height:16px}
+.ls-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.ls-badge-high{background:var(--ok-bg);color:var(--ok-fg)}
+.ls-badge-low{background:var(--warn-bg);color:var(--warn-fg)}
+.ls-badge-none{background:var(--err-bg);color:var(--err-fg)}
+.ls-alert{margin-top:16px;padding:14px 18px;border-radius:14px;border:1px solid transparent;font-size:14px;line-height:1.5}
+.ls-alert-warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn-fg)}
+.ls-alert-error{background:var(--err-bg);border-color:#f87171;color:var(--err-fg)}
+.ls-alert ul{margin:6px 0 0;padding-left:20px}
+.ls-progress-frame{background:#fff;border-radius:16px;border:1px solid var(--border-soft);padding:28px 28px 24px;box-shadow:0 8px 20px #0f23340a}
+.ls-progress-label{margin:0 0 16px;font-size:14px;color:var(--fg-muted);min-height:20px}
+.ls-progressbar{height:12px;background:#eef2f7;border-radius:999px;overflow:hidden}
+.ls-progressbar-fill{height:100%;background:linear-gradient(90deg,var(--teal-accent),var(--teal));border-radius:999px;transition:width .2s ease}
+.ls-progress-percent{margin:10px 0 0;text-align:right;font-size:13px;color:var(--fg-muted);font-variant-numeric:tabular-nums}
+.ls-loader{width:36px;height:36px;border-radius:50%;border:3px solid #e4e7ee;border-top-color:var(--teal);animation:ls-spin 1s linear infinite;margin:24px auto 8px}
+@keyframes ls-spin{to{transform:rotate(360deg)}}
+.ls-download-meta{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;font-size:14px;margin:0}
+.ls-download-meta dt{color:var(--fg-muted);font-weight:500}
+.ls-download-meta dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+.ls-download-tip{margin-top:18px;font-size:13px;color:var(--fg-muted);line-height:1.5}
+.ls-note{margin-top:10px;font-size:12px;color:var(--fg-muted)}
+@media (max-width:900px){
+body{overflow-y:auto}
+.ls-app{flex-direction:column;height:auto}
+.ls-sidebar{width:100%;height:auto;flex-direction:row;align-items:center;padding:16px 18px;gap:14px}
+.ls-sidebar:after{width:100%;height:6px;top:auto;bottom:0}
+.ls-steps{flex-direction:row;gap:4px;margin:0;flex-wrap:wrap}
+.ls-step{padding:6px 10px;font-size:13px}
+.ls-sidebar-footer{display:none}
+.ls-main{padding:16px;height:auto;overflow:visible}
+.ls-hero{padding:22px 22px 20px;height:auto}
+.ls-screen{overflow:visible}
+.ls-table-wrap{overflow-x:auto}
+}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Language table (code, English name, accepted filename spellings) ---------- */
+  var LANGS = [
+    {code:"freCa",en:"French (Canada)",names:["Français (Canadien)","Canadian French","French Canadian","French CA","Quebec French"]},
+    {code:"por",en:"Portuguese (Brazil)",names:["Português (Brasil)","Brazilian Portuguese","Portuguese (Brazil)","Portuguese BR","Portuguese","Brazilian"]},
+    {code:"porPt",en:"Portuguese (Portugal)",names:["português (Portugal)","Portuguese (Portugal)","European Portuguese","Portuguese PT"]},
+    {code:"simC",en:"Chinese (Simplified)",names:["中文(简体)","简体中文","Simplified Chinese","Chinese (Simplified)","Chinese Simplified","Mandarin Simplified","zh-CN"]},
+    {code:"traC",en:"Chinese (Traditional)",names:["繁體中文","中文(繁體)","Traditional Chinese","Chinese (Traditional)","Chinese Traditional","zh-TW"]},
+    {code:"eng",en:"English",names:["English"]},
+    {code:"alb",en:"Albanian",names:["Shqip","Albanian"]},
+    {code:"ara",en:"Arabic",names:["العربية","Arabic"]},
+    {code:"bur",en:"Burmese",names:["မြန်မာ","Burmese","Myanmar"]},
+    {code:"cze",en:"Czech",names:["čeština","Czech"]},
+    {code:"dan",en:"Danish",names:["dansk","Danish"]},
+    {code:"dut",en:"Dutch",names:["Nederlands","Dutch"]},
+    {code:"fil",en:"Filipino",names:["Filipino","Tagalog"]},
+    {code:"fin",en:"Finnish",names:["Suomi","Finnish"]},
+    {code:"fre",en:"French",names:["Français","French"]},
+    {code:"ger",en:"German",names:["Deutsch","German"]},
+    {code:"gre",en:"Greek",names:["ελληνικά","Greek"]},
+    {code:"heb",en:"Hebrew",names:["עברית","Hebrew"]},
+    {code:"hin",en:"Hindi",names:["हिंदी","Hindi"]},
+    {code:"ita",en:"Italian",names:["Italiano","Italian"]},
+    {code:"jap",en:"Japanese",names:["日本語","Japanese"]},
+    {code:"khm",en:"Khmer",names:["ខ្មែរ","Khmer"]},
+    {code:"kor",en:"Korean",names:["한국어","Korean"]},
+    {code:"panIn",en:"Punjabi (India)",names:["ਪੰਜਾਬੀ","Punjabi (India)","Indian Punjabi","Punjabi IN","Gurmukhi"]},
+    {code:"panPk",en:"Punjabi (Pakistan)",names:["پنجابی","Punjabi (Pakistan)","Pakistani Punjabi","Punjabi PK","Shahmukhi"]},
+    {code:"pol",en:"Polish",names:["Polski","Polish"]},
+    {code:"rum",en:"Romanian",names:["Română","Romanian"]},
+    {code:"rus",en:"Russian",names:["Русский","Russian"]},
+    {code:"ukr",en:"Ukrainian",names:["Українська","Ukrainian"]},
+    {code:"ind",en:"Indonesian",names:["Bahasa Indonesia","Indonesian"]},
+    {code:"lit",en:"Lithuanian",names:["Lietuvių","Lithuanian"]},
+    {code:"spa",en:"Spanish",names:["Español","Spanish"]},
+    {code:"vie",en:"Vietnamese",names:["Tiếng Việt","Vietnamese"]},
+    {code:"tur",en:"Turkish",names:["Türkçe","Turkish"]},
+    {code:"tha",en:"Thai",names:["ไทย","Thai"]}
+  ];
+  var CODE_RE = /^[A-Za-z0-9_-]+$/;
+  function nativeLabel(code) {
+    for (var i = 0; i < LAUNCHER_OPTIONS.length; i++) if (LAUNCHER_OPTIONS[i][0] === code) return LAUNCHER_OPTIONS[i][1];
+    var l = LANGS.find(function (x) { return x.code === code; });
+    return l ? l.en : code;
+  }
+  var LANGS_SORTED = LANGS.slice().sort(function (a, b) { return a.en.localeCompare(b.en); });
+
+  // Launcher dropdown: code -> native label, in launcher order.
+  var LAUNCHER_OPTIONS = [
+    ["eng","English"],["spa","Español"],["alb","Shqip"],["ara","العربية"],["bur","မြန်မာ"],["cze","čeština"],
+    ["por","Português (Brasil)"],["porPt","português (Portugal)"],["dut","Nederlands"],["dan","dansk"],
+    ["fil","Filipino"],["fin","Suomi"],["fre","Français"],["freCa","Français (Canadien)"],["ger","Deutsch"],
+    ["gre","ελληνικά"],["heb","עברית"],["hin","हिंदी"],["ita","Italiano"],["jap","日本語"],["khm","ខ្មែរ"],
+    ["kor","한국어"],["panIn","ਪੰਜਾਬੀ (India)"],["panPk","پنجابی (Pakistan)"],["pol","Polski"],["rum","Română"],
+    ["ukr","Українська"],["ind","Bahasa Indonesia"],["lit","Lietuvių"],["vie","Tiếng Việt"],["tur","Türkçe"],
+    ["simC","中文(简体)"],["traC","中文"],["tha","ไทย"],["rus","Русский"]
+  ];
+
+  var COURSE_TITLES = [
+    {value:"pwh",label:"Preventing Workplace Harassment"},
+    {value:"coc",label:"Code of Conduct"},
+    {value:"other",label:"Other (custom title)"}
+  ];
+
+  var MAX_BYTES = 1.5 * 1024 * 1024 * 1024, MAX_FILES = 5;
+  var UNSUPPORTED = {
+    xapi: "xAPI packages are not yet supported.",
+    aicc: "AICC packages are not yet supported.",
+    unknown: "Unrecognized package format. Expected SCORM 1.2 or 2004."
+  };
+  var AICC_EXT = [".crs", ".au", ".des", ".cst"];
+  var IMSSS = "http://www.imsglobal.org/xsd/imsss";
+  var SCHEMA_VERSIONS = {"1.2":"scorm-1.2","CAM 1.3":"scorm-2004-2nd","2004 3rd Edition":"scorm-2004-3rd","2004 4th Edition":"scorm-2004-4th"};
+
+  /* ---------- Helpers ---------- */
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function fmtSize(n) {
+    if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + " MB";
+    return (n / 1073741824).toFixed(2) + " GB";
+  }
+  function norm(s) { return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim(); }
+  function detectLanguage(filename) {
+    var base = norm(filename.replace(/\.[^.]+$/, "")), best = null, bestLen = 0;
+    LANGS.forEach(function (l) {
+      l.names.forEach(function (n) {
+        var nn = norm(n);
+        if (nn.length > bestLen && base.indexOf(nn) !== -1) { best = l.code; bestLen = nn.length; }
+      });
+    });
+    return best ? {code: best, confidence: bestLen >= 3 ? "high" : "low"} : {code: null, confidence: "none"};
+  }
+  function batchRisk(files) {
+    if (!files.length) return null;
+    var total = files.reduce(function (a, f) { return a + (f.size || 0); }, 0);
+    var tooMany = files.length > MAX_FILES, tooBig = total > MAX_BYTES;
+    return (tooMany || tooBig) ? {totalBytes: total, fileCount: files.length, tooMany: tooMany, tooBig: tooBig} : null;
+  }
+  function friendlyError(e) {
+    var t = e && e.message ? String(e.message) : String(e == null ? "" : e);
+    if (/array buffer allocation failed|maximum call stack|out of memory|allocation size overflow/i.test(t))
+      return "The browser ran out of memory while assembling the output package. Try processing fewer languages at once — batches of 3–5 are safest.";
+    return t || "An unknown error occurred.";
+  }
+  function outputName(name) {
+    if (typeof name !== "string" || !name.trim()) return "course-package.zip";
+    var n = name.replace(/\.zip$/i, "").replace(/(^|[_\-. ])(English|Eng)(?=[_\-. ]|$)/i, "$1");
+    n = n.replace(/([_\-. ])\1+/g, "$1").replace(/^[_\-. ]+|[_\-. ]+$/g, "");
+    return (n || "course-package") + ".zip";
+  }
+
+  /* ---------- Package inspection ---------- */
+  function baseName(p) { var i = p.lastIndexOf("/"); return i === -1 ? p : p.slice(i + 1); }
+  function detectPackageType(zip) {
+    var files = Object.keys(zip.files).filter(function (n) { return !zip.files[n].dir; });
+    if (files.some(function (n) { return baseName(n).toLowerCase() === "tincan.xml"; })) return "xapi";
+    if (files.some(function (n) { return n.indexOf("/") === -1 && AICC_EXT.some(function (x) { return n.toLowerCase().endsWith(x); }); })) return "aicc";
+    if (files.some(function (n) { return baseName(n).toLowerCase() === "imsmanifest.xml"; })) return "scorm";
+    return "unknown";
+  }
+  function findInternalRoot(zip) {
+    var files = Object.keys(zip.files).filter(function (n) { return !zip.files[n].dir; });
+    if (!files.length) return "";
+    var root = null;
+    for (var i = 0; i < files.length; i++) {
+      var s = files[i].indexOf("/");
+      if (s === -1) return "";
+      var top = files[i].slice(0, s);
+      if (root === null) root = top; else if (root !== top) return "";
+    }
+    return root || "";
+  }
+
+  /* ---------- Manifest editing ---------- */
+  function sequencingBlock(doc) {
+    var seq = doc.createElementNS(IMSSS, "imsss:sequencing");
+    var cm = doc.createElementNS(IMSSS, "imsss:controlMode");
+    cm.setAttribute("choice", "true"); cm.setAttribute("flow", "true");
+    var dc = doc.createElementNS(IMSSS, "imsss:deliveryControls");
+    dc.setAttribute("tracked", "true"); dc.setAttribute("completionSetByContent", "true"); dc.setAttribute("objectiveSetByContent", "true");
+    seq.appendChild(cm); seq.appendChild(dc);
+    return seq;
+  }
+  function hasSequencing(item) {
+    return Array.prototype.some.call(item.children, function (c) { return c.localName === "sequencing" && (c.namespaceURI === IMSSS || c.tagName === "imsss:sequencing"); });
+  }
+  function editManifest(xmlText, courseTitle) {
+    var text = xmlText.charCodeAt(0) === 65279 ? xmlText.slice(1) : xmlText;
+    var doc = new DOMParser().parseFromString(text, "application/xml");
+    var perr = doc.getElementsByTagName("parsererror")[0];
+    if (perr) throw new Error("Failed to parse manifest XML: " + perr.textContent.trim());
+    var warnings = [], version = "unknown";
+    var sv = doc.getElementsByTagName("schemaversion")[0];
+    if (sv) version = SCHEMA_VERSIONS[(sv.textContent || "").trim()] || "unknown";
+    if (version === "unknown") warnings.push("Unrecognized SCORM version; skipping sequencing fix.");
+
+    Array.prototype.forEach.call(doc.getElementsByTagName("resource"), function (res) {
+      Array.prototype.forEach.call(res.getElementsByTagName("file"), function (f) { if (f.parentNode) f.parentNode.removeChild(f); });
+    });
+    Array.prototype.forEach.call(doc.getElementsByTagName("resource"), function (res) {
+      if (!res.hasAttribute("href")) { warnings.push("A <resource> element has no href; skipping rename."); return; }
+      if (res.getAttribute("href") === "index_lms.html") res.setAttribute("href", "index.html");
+    });
+    if (typeof courseTitle === "string" && courseTitle.trim()) {
+      var orgs = doc.getElementsByTagName("organizations")[0];
+      if (orgs) Array.prototype.forEach.call(orgs.getElementsByTagName("title"), function (t) { t.textContent = courseTitle; });
+      else warnings.push("Manifest has no <organizations> element; course title not updated.");
+    }
+    if (version.indexOf("scorm-2004") === 0) {
+      if (doc.documentElement.getAttribute("xmlns:imsss") !== IMSSS)
+        throw new Error("Manifest is missing imsss namespace declaration; cannot insert sequencing block.");
+      Array.prototype.forEach.call(doc.getElementsByTagName("item"), function (item) {
+        if (hasSequencing(item)) { warnings.push("<item identifier=\"" + (item.getAttribute("identifier") || "?") + "\"> already has <imsss:sequencing>; skipping."); return; }
+        item.appendChild(sequencingBlock(doc));
+      });
+    }
+    var out = new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^?]*\?>\s*/, "");
+    return {xml: '<?xml version="1.0" encoding="UTF-8"?>\n' + out, warnings: warnings};
+  }
+
+  /* ---------- Launcher ---------- */
+  function launcherHtml() {
+    var opts = LAUNCHER_OPTIONS.map(function (o, i) {
+      return "                            <OPTION " + (i === 0 ? "selected " : "") + 'value="' + o[0] + '">' + o[1] + "</OPTION>";
+    }).join("\n");
+    return '<!doctype html>\n<html>\n    <head>\n        <meta charset="UTF-8">\n' +
+      '        <meta http-equiv="X-UA-Compatible" content="IE=edge">\n' +
+      '        <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+      '        <title>Language Selection</title>\n' +
+      '        <link rel="stylesheet" type="text/css" href="style.css">\n    </head>\n\n    <body>\n' +
+      '        <div class="container">\n            <div class="top-container">\n' +
+      '                <div class="left"><img class="logo" src="logo.png"></div>\n' +
+      '                <div class="courseTitle">Course Title</div>\n                <div class="right"></div>\n            </div>\n\n' +
+      '            <div class="bottom-container">\n                <div id="languageselection" class="languageselection">\n' +
+      '                    <form id="languagesubmitform">\n                        <select id="la" name="la">\n' + opts + '\n                        </select>\n' +
+      '                    <input type=BUTTON OnClick="switchLanguage();" value="OK">\n                    </form>\n                </div>\n            </div>\n        </div>\n\n' +
+      '        <!-- Script for selecting language -->\n        <script type="text/javascript" language="javascript">\n' +
+      '            var language;\n\n            function switchLanguage() {\n' +
+      '                language = document.getElementById("la").options[document.getElementById("la").selectedIndex].value;\n' +
+      '                window.location.href = language + "/index_lms.html";\n            }\n        <\/script>\n    </body>\n</html>';
+  }
+  var LAUNCHER_CSS = "* {\n  padding: 0;\n  margin: 0;\n  box-sizing: border-box;\n  font-size: 16px;\n  font-family: sans-serif;\n}\n\nhtml, body, .container { \n  height: 100%; \n}\n\n.container {\n  display: flex;\n  flex-direction: column;\n}\n\nform {\n  display: flex;\n}\n\nselect {\n\tborder: 1px solid #999;\n\tcolor: #000;\n\tbackground-color: #eee;\n  padding: 10px;\n  }\n\ninput {\n\tborder: 1px solid #999;\n\tcolor: #000;\n\tbackground-color: #eee;\n  padding: 10px;\n  margin-left: 10px;\n  }\n\n.top-container {\n  padding: 10px;\n  display: flex;\n  align-items: center;\n}\n\n.left {\n  flex: 1;\n}\n\n.logo {\n  max-width: 357px;\n  max-height: 9vh;\n}\n\n.right {\n  flex: 1;\n}\n\n.courseTitle {\n  font-size: 1.2rem;\n}\n\n.bottom-container {\n  background: url(bg.jpg);\n  background-position: 50% 15%; /*This may need some adjustments */\n  background-repeat: no-repeat;\n  width: 100vw;\n\tdisplay: flex;\n  justify-content: center;\n  flex: 1 1 100%;\n\tpadding-top: 15px;\n}\n\n/* MEDIA QUERIES */\n\n/*Change background on wide monitors*/\n@media screen and (min-width: 1925px) {\n  .bottom-container {\n    background-size: 100vw;\n  }\n}\n\n/* change heading layout for tables devices */\n@media screen and (max-width: 1350px) {\n  .right {\n    flex: 0;\n  }\n}\n\n/* For table & mobile devices */\n@media screen and (max-width: 970px) {\n  * {\n    font-size: 14px;\n  }\n\n  form {\n    display: block;\n  }\n\n  input {\n    margin-left: 0px;\n  }\n\n  select {\n    width: 200px;\n    display: block;\n  }\n\n  input {\n    margin-top: 10px;\n    width: 200px;\n    display: block;\n  }\n\n  .top-container {\n    flex-direction: column;\n  }\n\n  .left {\n    flex: 0;\n  }\n\n  .courseTitle {\n    text-align: center;\n  }\n\n  .right {\n    flex: 0;\n  }\n}\n\n/* For only mobile devices */\n@media screen and (max-width: 500px) {\n  .logo {\n    max-width: 75vw;\n    max-height: 75vh;\n  }\n}";
+
+  function applyLauncherOptions(html, entries) {
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    var sel = doc.getElementById("la");
+    if (!sel) throw new Error('Launcher index.html is missing <select id="la"> — cannot set options.');
+    var known = LAUNCHER_OPTIONS.map(function (o) { return o[0]; });
+    var ordered = entries.filter(function (e) { return known.indexOf(e.code) !== -1; })
+      .sort(function (x, y) { return known.indexOf(x.code) - known.indexOf(y.code); })
+      .concat(entries.filter(function (e) { return known.indexOf(e.code) === -1; }));
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    ordered.forEach(function (e, i) {
+      var o = doc.createElement("option");
+      o.setAttribute("value", e.code);
+      if (i === 0) o.setAttribute("selected", "selected");
+      o.textContent = e.label;
+      sel.appendChild(o);
+    });
+    return "<!doctype html>\n" + doc.documentElement.outerHTML;
+  }
+  function titleLauncher(html, title) {
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    var t = doc.querySelector("title");
+    if (!t) throw new Error("Launcher index.html is missing <title> in <head> — cannot set course title.");
+    t.textContent = title;
+    var els = doc.querySelectorAll(".courseTitle");
+    if (!els.length) throw new Error('Launcher index.html is missing an element with class "courseTitle" — cannot set course title.');
+    els.forEach(function (e) { e.textContent = title; });
+    return "<!doctype html>\n" + doc.documentElement.outerHTML;
+  }
+
+  /* Default launcher images ship with the page (logo.png, bg.jpg); generated placeholders are only a fallback. */
+  function fetchBytes(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); }).then(function (ab) { return new Uint8Array(ab); });
+  }
+  function canvasBytes(w, h, draw, type, q) {
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    draw(c.getContext("2d"), w, h);
+    return new Promise(function (res, rej) {
+      c.toBlob(function (b) { if (!b) return rej(new Error("Could not generate launcher image.")); b.arrayBuffer().then(function (ab) { res(new Uint8Array(ab)); }); }, type, q);
+    });
+  }
+  function fallbackLogo() {
+    return canvasBytes(357, 70, function (ctx, w, h) {
+      ctx.fillStyle = "#0a599b"; ctx.fillRect(0, 0, 8, h);
+      ctx.font = "700 30px sans-serif"; ctx.textBaseline = "middle"; ctx.fillText("Your Logo", 24, h / 2);
+    }, "image/png");
+  }
+  function fallbackBg() {
+    return canvasBytes(1600, 900, function (ctx, w, h) {
+      var g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#eaf4fb"); g.addColorStop(1, "#cfe6f4");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    }, "image/jpeg", 0.9);
+  }
+  function defaultAssets(logoFile) {
+    var logoP = logoFile ? logoFile.arrayBuffer().then(function (ab) { return new Uint8Array(ab); }) : fetchBytes("logo.png").catch(fallbackLogo);
+    var bgP = fetchBytes("bg.jpg").catch(fallbackBg);
+    return Promise.all([logoP, bgP]).then(function (r) {
+      return {"index.html": launcherHtml(), "style.css": LAUNCHER_CSS, "logo.png": r[0], "bg.jpg": r[1]};
+    });
+  }
+
+  /* ---------- Core merge ---------- */
+  async function processPackage(opts) {
+    var files = opts.files, launcherEntries = opts.entries || opts.files, primary = opts.primaryCode, assets = opts.assets, title = opts.courseTitle;
+    var progress = function (p, l) { if (opts.onProgress) opts.onProgress(p, l); };
+    var codes = launcherEntries.map(function (f) { return f.code; });
+    if (new Set(codes).size !== codes.length) throw new Error("Duplicate language codes in input files");
+    if (!files.some(function (f) { return f.code === primary; })) throw new Error('Primary code "' + primary + '" has no zip attached');
+
+    var out = new JSZip();
+    progress(0, "Validating packages");
+    var loaded = [];
+    for (var i = 0; i < files.length; i++) {
+      var z;
+      try { z = await JSZip.loadAsync(files[i].file); }
+      catch (e) { throw new Error('Failed to read zip for "' + files[i].code + '": ' + e.message); }
+      var type = detectPackageType(z);
+      if (type !== "scorm") throw new Error('Package "' + files[i].code + '" rejected: ' + UNSUPPORTED[type]);
+      loaded.push({zip: z, code: files[i].code});
+    }
+
+    for (var u = 0; u < loaded.length; u++) {
+      var zip = loaded[u].zip, code = loaded[u].code;
+      progress(10 + u / loaded.length * 50, "Extracting " + code);
+      var root = findInternalRoot(zip), prefix = root ? root + "/" : "";
+      var entries = Object.keys(zip.files).filter(function (n) { return !zip.files[n].dir; });
+      for (var k = 0; k < entries.length; k++) {
+        var path = entries[k], rel = path;
+        if (prefix) { if (path.indexOf(prefix) !== 0) continue; rel = path.slice(prefix.length); }
+        if (!rel) continue;
+        out.file(code + "/" + rel, await zip.files[path].async("uint8array"));
+      }
+    }
+    loaded.forEach(function (l) { l.zip = null; });
+
+    progress(60, "Extracting primary root files");
+    var pre = primary + "/";
+    var rootFiles = Object.keys(out.files).filter(function (n) {
+      if (out.files[n].dir || n.indexOf(pre) !== 0) return false;
+      var r = n.slice(pre.length);
+      return !(r.indexOf("/") !== -1 || r.toLowerCase().endsWith(".html"));
+    });
+    if (!rootFiles.some(function (n) { return n.slice(pre.length).toLowerCase() === "imsmanifest.xml"; }))
+      throw new Error("Primary language zip is missing imsmanifest.xml — cannot continue.");
+    for (var r = 0; r < rootFiles.length; r++) out.file(rootFiles[r].slice(pre.length), await out.files[rootFiles[r]].async("uint8array"));
+
+    progress(70, "Editing manifest");
+    var manifest = editManifest(await out.file("imsmanifest.xml").async("string"), title);
+    out.file("imsmanifest.xml", manifest.xml);
+    manifest.warnings.forEach(function (w) { console.warn("manifestEditor: " + w); });
+
+    progress(75, "Removing nested manifests");
+    codes.forEach(function (code) {
+      var p = code + "/";
+      Object.keys(out.files).forEach(function (n) {
+        if (n.indexOf(p) !== 0) return;
+        var rel = n.slice(p.length);
+        if (rel.indexOf("/") === -1 && rel.toLowerCase() === "imsmanifest.xml") out.remove(n);
+      });
+    });
+
+    progress(85, "Adding launcher");
+    Object.keys(assets).forEach(function (n) { out.file(n, assets[n]); });
+
+    progress(90, "Building launcher options");
+    var html = applyLauncherOptions(await out.file("index.html").async("string"), launcherEntries.map(function (f) { return {code: f.code, label: f.label || nativeLabel(f.code)}; }));
+    if (typeof title === "string" && title.trim()) html = titleLauncher(html, title);
+    out.file("index.html", html);
+
+    progress(95, "Generating zip");
+    var blob = await out.generateAsync({type: "blob", compression: "DEFLATE", streamFiles: true}, function (m) { progress(95 + m.percent * 0.05, "Generating zip"); });
+    progress(100, "Done");
+    return blob;
+  }
+
+  /* ---------- UI state ---------- */
+  var STEPS = [{id:"picker",label:"Upload zips"},{id:"review",label:"Review languages"},{id:"progress",label:"Process"},{id:"download",label:"Download"}];
+  var S = {
+    screen: "picker", picked: [], rows: [], titlePreset: "", titleCustom: "", logo: null, logoUrl: null, logoErr: null,
+    percent: 0, label: "Starting", result: null, error: null, cancelled: false
+  };
+  var root = document.getElementById("root");
+
+  function stepState(id, screen) {
+    var cur = screen === "error" ? "progress" : screen;
+    var a = STEPS.findIndex(function (s) { return s.id === id; }), b = STEPS.findIndex(function (s) { return s.id === cur; });
+    return a === b ? "current" : a < b ? "done" : "pending";
+  }
+  function courseTitleValue() {
+    if (S.titlePreset === "other") return S.titleCustom.trim();
+    var p = COURSE_TITLES.find(function (t) { return t.value === S.titlePreset; });
+    return p && p.value !== "other" ? p.label : "";
+  }
+  function validationErrors() {
+    var e = [];
+    if (!S.rows.some(function (r) { return r.file; })) { e.push("Add at least one zip."); }
+    if (S.rows.some(function (r) { return !r.code; })) e.push("Every row must have a language assigned.");
+    var bad = S.rows.filter(function (r) { return r.code && !CODE_RE.test(r.code); });
+    if (bad.length) e.push("Language codes may only contain letters, numbers, hyphens and underscores (they become folder names).");
+    if (S.rows.some(function (r) { return r.custom && r.code && !(r.label || "").trim(); })) e.push("Every custom row needs a display label (shown in the launcher dropdown).");
+    var codes = S.rows.map(function (r) { return (r.code || "").toLowerCase(); }).filter(Boolean);
+    var dups = Array.from(new Set(codes.filter(function (c, i) { return codes.indexOf(c) !== i; })));
+    if (dups.length) e.push("Duplicate language codes: " + dups.join(", ") + ".");
+    if (S.rows.length && S.rows.filter(function (r) { return r.primary; }).length !== 1) e.push("Exactly one row must be marked primary.");
+    if (S.rows.some(function (r) { return r.primary && !r.file; })) e.push("The primary row needs a zip attached.");
+    if (!S.titlePreset) e.push("Course title is required.");
+    else if (S.titlePreset === "other" && !S.titleCustom.trim()) e.push("Enter a custom course title.");
+    return e;
+  }
+  function errHtml() {
+    var errs = validationErrors();
+    return errs.length ? '<div class="ls-alert ls-alert-error"><strong>Fix the following before processing:</strong><ul>' + errs.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul></div>" : "";
+  }
+  function refreshValidation() {
+    var box = document.getElementById("valbox"), btn = document.getElementById("process");
+    if (box) box.innerHTML = errHtml();
+    if (btn) btn.disabled = validationErrors().length > 0;
+  }
+  function riskAlert(risk, long) {
+    if (!risk) return "";
+    var parts = [];
+    if (risk.tooMany) parts.push(risk.fileCount + " files");
+    if (risk.tooBig) parts.push(fmtSize(risk.totalBytes) + " total");
+    return '<div class="ls-alert ls-alert-warn"><strong>Heads up — large batch (' + parts.join(", ") + ').</strong><br>' +
+      (long ? "Browsers cap a single output buffer at ~2 GB regardless of how much RAM you have, and processing this much data can also hold onto memory long after the run finishes. If processing fails or your machine slows down afterwards, try splitting into batches of 3–5 languages and refresh the tab between runs."
+            : "The browser may run out of memory while assembling the output. If processing fails, try splitting into batches of 3–5 languages and refresh the tab between runs.") + "</div>";
+  }
+
+  /* ---------- Views ---------- */
+  function sidebar() {
+    var items = STEPS.map(function (s, i) {
+      var st = stepState(s.id, S.screen);
+      return '<li class="ls-step' + (st === "current" ? " is-current" : "") + (st === "done" ? " is-done" : "") + '"' + (st === "current" ? ' aria-current="step"' : "") + '>' +
+        '<span class="ls-step-marker">' + (st === "done" ? "✓" : i + 1) + '</span><span class="ls-step-label">' + s.label + "</span></li>";
+    }).join("");
+    var notPicker = S.screen !== "picker";
+    return '<aside class="ls-sidebar"><button type="button" class="ls-sidebar-newrun" id="startover"' + (notPicker ? "" : " disabled") +
+      ' title="' + (notPicker ? "Discard current run and return to upload" : "Already on the upload step") + '">Start Over</button>' +
+      '<ol class="ls-steps" aria-label="Progress">' + items + '</ol>' +
+      '<div class="ls-sidebar-footer">Files are processed entirely in your browser — nothing is uploaded.</div></aside>';
+  }
+  function pickerView() {
+    var total = S.picked.reduce(function (a, f) { return a + f.size; }, 0), n = S.picked.length;
+    var list = n ? '<div class="ls-filelist-header"><p class="ls-filecount">' + n + " file" + (n !== 1 ? "s" : "") + " selected — " + fmtSize(total) +
+      ' total</p><button type="button" class="ls-filelist-clear" id="clearall">Clear all</button></div><div class="ls-filelist">' +
+      S.picked.map(function (f, i) {
+        return '<div class="ls-filerow"><span class="ls-filerow-name">' + esc(f.name) + '</span><span class="ls-filerow-size">' + fmtSize(f.size) +
+          '</span><button type="button" class="ls-filerow-remove" data-remove="' + i + '" aria-label="Remove ' + esc(f.name) + '" title="Remove">×</button></div>';
+      }).join("") + "</div>" + riskAlert(batchRisk(S.picked), true) : "";
+    var actions = '<div class="ls-actions"><button type="button" class="ls-btn ls-btn-primary" id="continue">' + (n ? "Continue" : "Skip — add rows manually") + "</button></div>" +
+      (n ? "" : '<p class="ls-note">Uploading zips is optional here. You can add rows and attach zips on the next step.</p>');
+    return '<div><h2 class="ls-screen-title">Upload SCORM zips</h2><p class="ls-screen-lede">Drop zips one at a time or all together — each drop adds to the list. We\'ll merge them into a single multi-language SCORM package with a launcher.</p>' +
+      '<div class="ls-dropzone" id="dropzone" role="button" tabindex="0"><p class="ls-dropzone-title">Drop .zip files here</p><p class="ls-dropzone-hint">…or click to choose files (single or multiple)</p></div>' +
+      '<input type="file" id="zipinput" accept=".zip" multiple style="display:none">' + list + actions + "</div>";
+  }
+  function reviewView() {
+    var presets = '<option value="">— select a course title —</option>' + COURSE_TITLES.map(function (t) {
+      return '<option value="' + t.value + '"' + (S.titlePreset === t.value ? " selected" : "") + ">" + t.label + "</option>";
+    }).join("");
+    var logoBlock = S.logo ?
+      '<div class="ls-logo-preview">' + (S.logoUrl ? '<img src="' + S.logoUrl + '" alt="Logo preview" class="ls-logo-preview-img">' : "") +
+        '<div class="ls-logo-preview-meta"><span class="ls-logo-preview-name">' + esc(S.logo.name) + '</span><span class="ls-logo-preview-size">' + fmtSize(S.logo.size) +
+        '</span></div><button type="button" class="ls-btn ls-btn-ghost ls-btn-sm" id="logoremove">Remove</button></div>' :
+      '<div class="ls-logo-uploader" id="logodrop" role="button" tabindex="0"><span class="ls-logo-uploader-cta">Drop image here or click to choose</span><span class="ls-logo-uploader-hint">PNG or JPG recommended</span></div>' +
+      '<input type="file" id="logoinput" accept="image/*" style="display:none">';
+    var rows = S.rows.map(function (r, i) {
+      var opts = '<option value="">— select language —</option>' + LANGS_SORTED.map(function (l) {
+        return '<option value="' + l.code + '"' + (!r.custom && r.code === l.code ? " selected" : "") + ">" + l.en + " (" + l.code + ")</option>";
+      }).join("") + '<option value="__custom"' + (r.custom ? " selected" : "") + ">Custom…</option>";
+      var custom = r.custom ? '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' +
+        '<input type="text" class="ls-input" data-ccode="' + i + '" value="' + esc(r.code || "") + '" placeholder="Code (folder name, e.g. xyz)" aria-label="Custom language code" style="width:190px">' +
+        '<input type="text" class="ls-input" data-clabel="' + i + '" value="' + esc(r.label || "") + '" placeholder="Display label (e.g. Klingon)" aria-label="Custom display label" style="width:210px"></div>' : "";
+      var fileCell = r.file ?
+        esc(r.name) + ' <button type="button" class="ls-btn ls-btn-ghost ls-btn-sm" data-rowfile="' + i + '" style="margin-left:6px;padding:2px 10px;font-size:12px">Change</button>' :
+        '<span style="color:var(--fg-muted);font-family:system-ui">No zip attached</span> <button type="button" class="ls-btn ls-btn-ghost ls-btn-sm" data-rowfile="' + i + '" style="margin-left:6px;padding:2px 10px;font-size:12px">Choose zip</button>' +
+        '<div class="ls-field-hint" style="font-family:system-ui;margin-top:4px">Launcher entry only — its folder will not be in the package.</div>';
+      return "<tr><td class=\"ls-cell-filename\">" + fileCell + '</td><td><select class="ls-select" data-lang="' + i + '" style="min-width:220px">' + opts +
+        "</select>" + custom + '</td><td><span class="ls-badge ls-badge-' + (r.confidence || "none") + '">' + (!r.file ? "launcher only" : r.custom ? "custom" : (r.confidence || "none")) + '</span></td><td class="ls-cell-primary"><input type="radio" name="primary" data-primary="' + i +
+        '"' + (r.primary ? " checked" : "") + (r.file ? "" : " disabled") + ' aria-label="Mark ' + esc(r.name || "row") + ' as primary"></td>' +
+        '<td style="text-align:center"><button type="button" class="ls-filerow-remove" data-rowremove="' + i + '" aria-label="Remove row" title="Remove row">×</button></td></tr>';
+    }).join("");
+    return '<div><h2 class="ls-screen-title">Review detected languages</h2><p class="ls-screen-lede">We guessed a language code for each zip from its filename. Override any wrong guesses and mark one row as <strong>primary</strong> — its files seed the output root.</p>' +
+      '<div class="ls-card"><div class="ls-field"><label class="ls-field-label" for="titlepreset">Course title</label><div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<select id="titlepreset" class="ls-select" style="min-width:320px">' + presets + "</select>" +
+      (S.titlePreset === "other" ? '<input type="text" id="titlecustom" class="ls-input" value="' + esc(S.titleCustom) + '" placeholder="Type course title…" style="min-width:320px">' : "") +
+      '</div><span class="ls-field-hint">Used in the manifest, the launcher\'s &lt;title&gt;, and the on-screen heading.</span></div></div>' +
+      '<div class="ls-card"><div class="ls-field"><label class="ls-field-label">Custom logo (optional)</label>' + logoBlock +
+      (S.logoErr ? '<span class="ls-field-error">' + esc(S.logoErr) + "</span>" : "") +
+      '<span class="ls-field-hint">Replaces <code>logo.png</code> in the output package. Leave empty to keep the default logo.</span></div></div>' +
+      '<div class="ls-table-wrap"><table class="ls-table"><thead><tr><th>Filename</th><th>Language</th><th>Confidence</th><th style="text-align:center">Primary</th><th></th></tr></thead><tbody>' + rows + (S.rows.length ? "" : '<tr><td colspan="5" style="text-align:center;color:var(--fg-muted);padding:24px">No rows yet — click <strong>+ Add row</strong> or <strong>+ Add zips</strong> below.</td></tr>') + "</tbody></table></div>" +
+      '<div style="margin-top:12px"><button type="button" class="ls-btn ls-btn-ghost ls-btn-sm" id="addrow">+ Add row</button> <button type="button" class="ls-btn ls-btn-ghost ls-btn-sm" id="addzips">+ Add zips</button>' +
+      '<input type="file" id="rowinput" accept=".zip" multiple style="display:none"><input type="file" id="rowfile" accept=".zip" style="display:none">' +
+      '<div class="ls-field-hint" style="margin-top:8px">Add row creates a blank row you can fill in with a custom code and label. Attach a zip to it with Choose zip.</div></div>' +
+      riskAlert(batchRisk(S.rows.filter(function (r) { return r.file; }).map(function (r) { return r.file; })), false) +
+      '<div id="valbox">' + errHtml() + "</div>" +
+      '<div class="ls-actions"><button class="ls-btn ls-btn-ghost" id="back">Back</button><button class="ls-btn ls-btn-primary" id="process"' + (validationErrors().length ? " disabled" : "") + ">Process</button></div></div>";
+  }
+  function progressView() {
+    var p = Math.max(0, Math.min(100, Math.round(S.percent)));
+    return '<div><h2 class="ls-screen-title">Building output package</h2><p class="ls-screen-lede">Hang tight — this can take a minute for large bundles.</p>' +
+      '<div class="ls-progress-frame"><p class="ls-progress-label" id="plabel">' + esc(S.label || "Working…") + '</p><div class="ls-progressbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p +
+      '"><div class="ls-progressbar-fill" id="pfill" style="width:' + p + '%"></div></div><p class="ls-progress-percent" id="ppct">' + p + '%</p><div class="ls-loader" aria-hidden="true"></div></div>' +
+      '<div class="ls-actions"><button class="ls-btn ls-btn-ghost" id="cancel">Cancel</button></div></div>';
+  }
+  function downloadView() {
+    return '<div><h2 class="ls-screen-title">Your package is ready</h2><p class="ls-screen-lede">Click <strong>Download</strong> to save the combined SCORM package to your machine.</p>' +
+      '<div class="ls-card"><dl class="ls-download-meta"><dt>Filename</dt><dd>' + esc(S.result.filename) + "</dd><dt>Size</dt><dd>" + fmtSize(S.result.blob.size) + "</dd></dl></div>" +
+      '<div class="ls-actions"><button class="ls-btn ls-btn-primary" id="download">Download</button><button class="ls-btn ls-btn-ghost" id="another">Process another</button></div>' +
+      '<p class="ls-note" id="dlmsg" role="status"></p>' +
+      '<p class="ls-download-tip">Tip: when you\'re done, click <em>Process another</em> or close the tab to release the package from memory — large outputs can keep the browser holding onto several GB until then.</p></div>';
+  }
+  function errorView() {
+    return '<div><h2 class="ls-screen-title">Processing failed</h2><div class="ls-alert ls-alert-error" style="white-space:pre-wrap">' + esc(S.error) +
+      '</div><div class="ls-actions"><button class="ls-btn ls-btn-primary" id="reset">Start over</button></div></div>';
+  }
+
+  function render() {
+    var body = {picker: pickerView, review: reviewView, progress: progressView, download: downloadView, error: errorView}[S.screen]();
+    root.innerHTML = '<div class="ls-app">' + sidebar() + '<main class="ls-main"><section class="ls-hero"><header class="ls-hero-header"><h1 class="ls-wordmark">Language Switch Generator</h1>' +
+      '<p class="ls-tagline">Combine Storyline SCORM packages into one multi-language course with a launcher.</p></header><div class="ls-screen">' + body + "</div></section></main></div>";
+    bind();
+  }
+
+  /* ---------- Actions ---------- */
+  function resetAll() {
+    S.cancelled = true; S.screen = "picker"; S.picked = []; S.rows = []; S.result = null; S.error = null;
+    S.titlePreset = ""; S.titleCustom = ""; clearLogo();
+    render();
+  }
+  function clearLogo() { if (S.logoUrl) URL.revokeObjectURL(S.logoUrl); S.logo = null; S.logoUrl = null; S.logoErr = null; }
+  function addZips(list) {
+    var add = Array.prototype.filter.call(list, function (f) { return /\.zip$/.test(f.name); });
+    if (!add.length) return;
+    var seen = new Set(S.picked.map(function (f) { return f.name + "::" + f.size; }));
+    add.forEach(function (f) { var k = f.name + "::" + f.size; if (!seen.has(k)) { seen.add(k); S.picked.push(f); } });
+    render();
+  }
+  function setLogo(f) {
+    if (!f) return;
+    if (!f.type || f.type.indexOf("image/") !== 0) { S.logoErr = "Selected file is not an image."; render(); return; }
+    clearLogo(); S.logo = f; S.logoUrl = URL.createObjectURL(f); render();
+  }
+  async function run() {
+    var title = courseTitleValue(), rows = S.rows.map(function (r) { return {file: r.file, code: r.code, label: r.custom ? r.label.trim() : nativeLabel(r.code), primary: r.primary}; });
+    S.cancelled = false; S.screen = "progress"; S.percent = 0; S.label = "Starting"; S.error = null; render();
+    try {
+      var assets = await defaultAssets(S.logo);
+      var primary = rows.find(function (r) { return r.primary; });
+      var filename = outputName(primary.file.name);
+      var blob = await processPackage({
+        files: rows.filter(function (r) { return r.file; }).map(function (r) { return {file: r.file, code: r.code, label: r.label}; }), entries: rows.map(function (r) { return {code: r.code, label: r.label}; }), primaryCode: primary.code, assets: assets, courseTitle: title,
+        onProgress: function (p, l) {
+          if (S.cancelled) return;
+          S.percent = p; if (l) S.label = l;
+          var f = document.getElementById("pfill"), lb = document.getElementById("plabel"), pc = document.getElementById("ppct");
+          if (f) f.style.width = Math.round(p) + "%"; if (lb) lb.textContent = S.label; if (pc) pc.textContent = Math.round(p) + "%";
+        }
+      });
+      if (S.cancelled) return;
+      S.result = {blob: blob, filename: filename}; S.screen = "download"; render();
+    } catch (e) {
+      if (S.cancelled) return;
+      S.result = null; S.error = friendlyError(e); S.screen = "error"; render();
+    }
+  }
+  async function saveResult() {
+    var msg = document.getElementById("dlmsg");
+    var r = S.result;
+    try {
+      var dl = (window.claude && window.claude.use) ? await window.claude.use("downloads") : null;
+      if (dl) { await dl.save({filename: r.filename, data: r.blob}); if (msg) msg.textContent = "Saved."; return; }
+    } catch (e) { if (msg) msg.textContent = "Download was cancelled or blocked: " + (e && e.message ? e.message : e); return; }
+    try {
+      var url = URL.createObjectURL(r.blob), a = document.createElement("a");
+      a.href = url; a.download = r.filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 40000);
+    } catch (e) { if (msg) msg.textContent = "This view blocked the download."; }
+  }
+
+  function bind() {
+    var $ = function (id) { return document.getElementById(id); };
+    function on(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
+    on("startover", "click", resetAll); on("reset", "click", resetAll); on("another", "click", resetAll);
+
+    if (S.screen === "picker") {
+      var dz = $("dropzone"), inp = $("zipinput");
+      dz.addEventListener("click", function () { inp.click(); });
+      dz.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
+      dz.addEventListener("dragover", function (e) { e.preventDefault(); dz.classList.add("is-dragging"); });
+      dz.addEventListener("dragleave", function () { dz.classList.remove("is-dragging"); });
+      dz.addEventListener("drop", function (e) { e.preventDefault(); dz.classList.remove("is-dragging"); addZips(e.dataTransfer.files); });
+      inp.addEventListener("change", function () { addZips(inp.files); });
+      on("clearall", "click", function () { S.picked = []; render(); });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-remove]"), function (b) {
+        b.addEventListener("click", function () { S.picked.splice(+b.getAttribute("data-remove"), 1); render(); });
+      });
+      on("continue", "click", function () {
+        var det = S.picked.map(function (f) { var d = detectLanguage(f.name); return {file: f, name: f.name, code: d.code, confidence: d.confidence}; });
+        var engIdx = det.findIndex(function (d) { return d.code === "eng"; }), prim = engIdx >= 0 ? engIdx : 0;
+        S.rows = det.map(function (d, i) { return {file: d.file, name: d.name, code: d.code, label: null, custom: false, confidence: d.confidence, primary: i === prim}; });
+        S.screen = "review"; render();
+      });
+    }
+    if (S.screen === "review") {
+      on("titlepreset", "change", function (e) { S.titlePreset = e.target.value; render(); });
+      on("titlecustom", "input", function (e) { S.titleCustom = e.target.value; refreshValidation(); });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (sel) {
+        sel.addEventListener("change", function () {
+          var r = S.rows[+sel.getAttribute("data-lang")];
+          if (sel.value === "__custom") { r.custom = true; if (!r.label) r.label = r.code ? nativeLabel(r.code) : ""; r.code = r.code || ""; }
+          else { r.custom = false; r.code = sel.value || null; r.label = null; }
+          render();
+        });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-ccode]"), function (inp) {
+        inp.addEventListener("input", function () { S.rows[+inp.getAttribute("data-ccode")].code = inp.value.trim(); refreshValidation(); });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-clabel]"), function (inp) {
+        inp.addEventListener("input", function () { S.rows[+inp.getAttribute("data-clabel")].label = inp.value; refreshValidation(); });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-rowremove]"), function (b) {
+        b.addEventListener("click", function () {
+          var k = +b.getAttribute("data-rowremove"), wasPrimary = S.rows[k].primary;
+          S.rows.splice(k, 1);
+          if (wasPrimary) { var np = S.rows.find(function (x) { return x.file; }); if (np) np.primary = true; }
+          render();
+        });
+      });
+      var ar = $("addrow"), az = $("addzips"), ri = $("rowinput"), rf = $("rowfile"), fileTarget = -1;
+      ar.addEventListener("click", function () {
+        S.rows.push({file: null, name: "", code: "", label: "", custom: true, confidence: "none", primary: false});
+        render();
+        var inp = document.querySelector('[data-ccode="' + (S.rows.length - 1) + '"]'); if (inp) inp.focus();
+      });
+      az.addEventListener("click", function () { ri.click(); });
+      ri.addEventListener("change", function () {
+        var seen = new Set(S.rows.filter(function (r) { return r.file; }).map(function (r) { return r.name + "::" + r.file.size; }));
+        Array.prototype.filter.call(ri.files, function (f) { return /\.zip$/.test(f.name); }).forEach(function (f) {
+          var k = f.name + "::" + f.size; if (seen.has(k)) return; seen.add(k);
+          var d = detectLanguage(f.name);
+          S.rows.push({file: f, name: f.name, code: d.code, label: null, custom: false, confidence: d.confidence, primary: !S.rows.some(function (r) { return r.primary; })});
+        });
+        ri.value = ""; render();
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-rowfile]"), function (b) {
+        b.addEventListener("click", function () { fileTarget = +b.getAttribute("data-rowfile"); rf.click(); });
+      });
+      rf.addEventListener("change", function () {
+        var f = rf.files && rf.files[0], r = S.rows[fileTarget]; rf.value = "";
+        if (!f || !r || !/\.zip$/.test(f.name)) return;
+        r.file = f; r.name = f.name;
+        if (!r.custom && !r.code) { var d = detectLanguage(f.name); r.code = d.code; r.confidence = d.confidence; }
+        if (!S.rows.some(function (x) { return x.primary; })) r.primary = true;
+        render();
+      });
+      var ld = $("logodrop"), li = $("logoinput");
+      if (ld) {
+        ld.addEventListener("click", function () { li.click(); });
+        ld.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); li.click(); } });
+        ld.addEventListener("dragover", function (e) { e.preventDefault(); ld.classList.add("is-dragging"); });
+        ld.addEventListener("dragleave", function () { ld.classList.remove("is-dragging"); });
+        ld.addEventListener("drop", function (e) { e.preventDefault(); setLogo(e.dataTransfer.files && e.dataTransfer.files[0]); });
+        li.addEventListener("change", function () { var f = li.files && li.files[0]; li.value = ""; setLogo(f); });
+      }
+      on("logoremove", "click", function () { clearLogo(); render(); });
+      on("back", "click", function () { S.screen = "picker"; S.rows = []; render(); });
+      on("process", "click", function () { if (!validationErrors().length) run(); });
+    }
+    if (S.screen === "progress") on("cancel", "click", function () { S.cancelled = true; S.screen = "picker"; S.picked = []; S.rows = []; render(); });
+    if (S.screen === "download") on("download", "click", saveResult);
+  }
+
+  if (typeof JSZip === "undefined") {
+    root.innerHTML = '<div style="padding:40px;font-family:system-ui">The zip library failed to load. Check your network connection and reload.</div>';
+  } else render();
+})();
+</script>
+</body>
+</html>
